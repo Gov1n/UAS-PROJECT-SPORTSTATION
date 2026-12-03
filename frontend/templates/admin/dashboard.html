@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block title %}Owner Dashboard | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--primary);">
+                <i class="fa-solid fa-chart-line" style="color: var(--accent);"></i> Dashboard Eksekutif & Pemantauan Ritel
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+                Ringkasan performa penjualan omnichannel, pergerakan stok multi-lokasi, dan alur pemenuhan Ship-from-Store.
+            </p>
+        </div>
+        <div style="display: flex; gap: 0.75rem;">
+            <a href="{{ url_for('admin_stock') }}" class="btn btn-primary btn-sm">
+                <i class="fa-solid fa-boxes-stacked"></i> Koordinasi Stok
+            </a>
+            <a href="{{ url_for('admin_reports') }}" class="btn btn-outline btn-sm">
+                <i class="fa-solid fa-file-invoice-dollar"></i> Laporan Analitis (Q1-Q8)
+            </a>
+        </div>
+    </div>
+
+    <!-- KPI CARDS -->
+    <div class="kpi-grid">
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background: #ecfdf5; color: #059669;">
+                <i class="fa-solid fa-money-bill-wave"></i>
+            </div>
+            <div>
+                <div class="kpi-val">Rp {{ "{:,.0f}".format(total_omzet).replace(',', '.') }}</div>
+                <div class="kpi-label">Total Omzet Valid</div>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background: #eff6ff; color: #2563eb;">
+                <i class="fa-solid fa-receipt"></i>
+            </div>
+            <div>
+                <div class="kpi-val">{{ total_orders }} Nota</div>
+                <div class="kpi-label">Total Pesanan Masuk</div>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background: #fff7ed; color: #ea580c;">
+                <i class="fa-solid fa-boxes-packing"></i>
+            </div>
+            <div>
+                <div class="kpi-val">{{ processing_orders }} Pesanan</div>
+                <div class="kpi-label">Perlu Diproses Gerai</div>
+            </div>
+        </div>
+
+        <div class="kpi-card">
+            <div class="kpi-icon" style="background: #fef2f2; color: #dc2626;">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <div>
+                <div class="kpi-val">{{ low_stock_count }} Varian</div>
+                <div class="kpi-label">Stok Kritis / Habis</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TWO COLUMN OVERVIEW -->
+    <div style="display: grid; grid-template-columns: 1.25fr 1fr; gap: 1.5rem; align-items: start;">
+        
+        <!-- RECENT ORDERS TABLE -->
+        <div class="card">
+            <div class="card-header">
+                <h3 style="font-size: 1.1rem; font-weight: 700;">
+                    <i class="fa-solid fa-clock-rotate-left"></i> Pesanan Daring Terkini
+                </h3>
+                <a href="{{ url_for('admin_orders') }}" class="btn btn-outline btn-sm">Lihat Semua</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Order ID</th>
+                                <th>Pelanggan</th>
+                                <th>Gerai Penyuplai</th>
+                                <th>Total Nilai</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for o in recent_orders %}
+                                <tr>
+                                    <td><strong>#{{ o.OrderID }}</strong></td>
+                                    <td>{{ o.CustomerName }}</td>
+                                    <td>{{ o.StoreName }}</td>
+                                    <td>Rp {{ "{:,.0f}".format(o.TotalAmount).replace(',', '.') }}</td>
+                                    <td>
+                                        {% if o.OrderStatus == 'Delivered' %}
+                                            <span class="badge badge-delivered">Delivered</span>
+                                        {% elif o.OrderStatus == 'Shipped' %}
+                                            <span class="badge badge-shipped">Shipped</span>
+                                        {% elif o.OrderStatus == 'Processing' %}
+                                            <span class="badge badge-processing">Processing</span>
+                                        {% elif o.OrderStatus == 'Cancelled' %}
+                                            <span class="badge badge-cancelled">Cancelled</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- QUICK STOCK ALERTS -->
+        <div class="card">
+            <div class="card-header">
+                <h3 style="font-size: 1.1rem; font-weight: 700; color: var(--danger);">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Peringatan Stok Kritis (Safety Stock)
+                </h3>
+                <a href="{{ url_for('admin_stock') }}" class="btn btn-outline btn-sm">Kelola Stok</a>
+            </div>
+            <div class="card-body" style="padding: 0;">
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Gerai Cabang</th>
+                                <th>SKU / Varian</th>
+                                <th>Sisa Saldo</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for st in critical_stocks %}
+                                <tr>
+                                    <td><strong>{{ st.StoreName }}</strong><br><small style="color: var(--text-muted);">{{ st.City }}</small></td>
+                                    <td>{{ st.ProductName }}<br><small><code>{{ st.SKU }}</code> (EU {{ st.Size }})</small></td>
+                                    <td><strong style="color: {% if st.Quantity == 0 %}var(--danger){% else %}var(--warning){% endif %};">{{ st.Quantity }} unit</strong></td>
+                                    <td>
+                                        <span class="badge {% if st.Quantity == 0 %}badge-stock-empty{% else %}badge-stock-low{% endif %}">
+                                            {{ 'Habis (0)' if st.Quantity == 0 else 'Menipis' }}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="4" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+                                        Semua saldo stok gerai dalam kondisi aman (> 3 unit).
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- INBOX PERMINTAAN RESET PASSWORD (PERSETUJUAN OWNER) -->
+    <div class="card" style="margin-top: 1.5rem;">
+        <div class="card-header">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">
+                <i class="fa-solid fa-inbox" style="color: var(--accent);"></i> Inbox Permintaan Reset Sandi Pelanggan
+            </h3>
+            <span class="badge" style="background: #eff6ff; color: #1d4ed8;">Verifikasi &amp; Persetujuan Owner</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Waktu</th>
+                            <th>Pelanggan</th>
+                            <th>Email &amp; Telepon</th>
+                            <th>Status</th>
+                            <th>Catatan Verifikasi</th>
+                            <th style="text-align: right;">Aksi Owner</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for msg in reset_inbox %}
+                            <tr>
+                                <td style="font-size: 0.8rem; color: var(--text-muted);">{{ msg.timestamp }}</td>
+                                <td>
+                                    <strong>{{ msg.customer_name }}</strong>
+                                    {% if msg.customer_id %}
+                                        <br><code>{{ msg.customer_id }}</code>
+                                    {% endif %}
+                                </td>
+                                <td style="font-size: 0.85rem;">
+                                    {{ msg.email }}<br>
+                                    <small style="color: var(--text-muted);">{{ msg.phone }}</small>
+                                </td>
+                                <td>
+                                    {% if 'Disetujui' in msg.status or 'Selesai' in msg.status or 'Dibalas' in msg.status %}
+                                        <span class="badge badge-delivered">{{ msg.status }}</span>
+                                    {% elif 'Menunggu' in msg.status %}
+                                        <span class="badge badge-processing">{{ msg.status }}</span>
+                                    {% else %}
+                                        <span class="badge badge-cancelled">{{ msg.status }}</span>
+                                    {% endif %}
+                                </td>
+                                <td style="font-size: 0.85rem;">{{ msg.reply }}</td>
+                                <td style="text-align: right; white-space: nowrap;">
+                                    {% if 'Menunggu' in msg.status %}
+                                        <form method="POST" action="{{ url_for('admin_inbox_reply', req_id=msg.id) }}" style="display: inline;" onsubmit='return confirm({{ ("Setujui reset dan buat kata sandi sementara acak untuk " ~ msg.email ~ "?")|tojson }});'>
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-primary btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                                <i class="fa-solid fa-key"></i> Setujui &amp; Reset
+                                            </button>
+                                        </form>
+                                        <form method="POST" action="{{ url_for('admin_inbox_reject', req_id=msg.id) }}" style="display: inline;">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            <button type="submit" class="btn btn-danger btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                                <i class="fa-solid fa-xmark"></i> Tolak
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                    <form method="POST" action="{{ url_for('admin_inbox_delete', req_id=msg.id) }}" style="display: inline;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr>
+                                <td colspan="6" style="text-align: center; color: var(--text-muted); padding: 1.75rem;">
+                                    Belum ada permintaan reset kata sandi dari pelanggan.
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}

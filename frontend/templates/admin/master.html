@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}Master Data Management | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--primary);">
+                <i class="fa-solid fa-database" style="color: var(--accent);"></i> Manajemen Master Data Ritel
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+                Kelola data entitas dasar (Produk, Varian Ukuran, Merek, Kategori, Gerai Fisik, dan Akun Pelanggan).
+            </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openAddProductModal()">
+            <i class="fa-solid fa-plus"></i> Tambah Produk Baru
+        </button>
+    </div>
+
+    <!-- TABS MASTER -->
+    <div class="tabs" style="background: white; border-radius: var(--radius-md) var(--radius-md) 0 0; padding: 0.5rem 1rem 0 1rem; border: 1px solid var(--border-color); border-bottom: none;">
+        <button class="tab-btn active" id="btn-tab-prod" onclick="showMasterTab('master-prod')">
+            <i class="fa-solid fa-shoe-prints"></i> Katalog & Varian
+        </button>
+        <button class="tab-btn" id="btn-tab-stores" onclick="showMasterTab('master-stores')">
+            <i class="fa-solid fa-store"></i> Gerai Fisik (Store)
+        </button>
+        <button class="tab-btn" id="btn-tab-brands" onclick="showMasterTab('master-brands')">
+            <i class="fa-solid fa-tags"></i> Brand & Kategori
+        </button>
+        <button class="tab-btn" id="btn-tab-cust" onclick="showMasterTab('master-cust')">
+            <i class="fa-solid fa-users"></i> Pelanggan (Customer)
+        </button>
+    </div>
+
+    <!-- TAB 1: PRODUCT & VARIANTS -->
+    <div id="master-prod" class="master-tab-pane card" style="border-top-left-radius: 0;">
+        <div class="card-header">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">Daftar Master Produk (PRODUCT & PRODUCT_VARIANT)</h3>
+            <button type="button" class="btn btn-outline btn-sm" onclick="openAddVariantModal()">
+                <i class="fa-solid fa-plus"></i> Tambah Varian Ukuran
+            </button>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Product ID</th>
+                            <th>Nama Model</th>
+                            <th>Brand</th>
+                            <th>Kategori</th>
+                            <th>Harga Dasar (Base Price)</th>
+                            <th>Varian Ukuran Terdaftar</th>
+                            <th style="text-align: right;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for p in products %}
+                            <tr>
+                                <td><code>{{ p.ProductID }}</code></td>
+                                <td><strong>{{ p.ProductName }}</strong></td>
+                                <td><span class="badge" style="background: #f1f5f9; color: var(--primary);">{{ p.BrandName }}</span></td>
+                                <td><span class="badge" style="background: #fff7ed; color: #ea580c;">{{ p.CategoryName }}</span></td>
+                                <td>
+                                    <strong>Rp {{ "{:,.0f}".format(p.BasePrice).replace(',', '.') }}</strong>
+                                    {% if p.DiscountActive %}
+                                        <div style="font-size: 0.75rem; color: #dc2626; font-weight: 700;">Diskon {{ "%.0f"|format(p.DiscountPercent) }}% &rarr; Rp {{ "{:,.0f}".format(p.EffectivePrice).replace(',', '.') }}<br>s.d. {{ p.DiscountEnd.strftime('%d-%m-%Y %H:%M') }}</div>
+                                    {% elif p.DiscountPercent and p.DiscountPercent > 0 %}
+                                        <div style="font-size: 0.75rem; color: var(--text-muted);">Diskon {{ "%.0f"|format(p.DiscountPercent) }}% sudah hangus</div>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <div style="display: flex; flex-wrap: wrap; gap: 0.35rem;">
+                                        {% for v in p.variants %}
+                                            <span class="size-chip" title="SKU: {{ v.SKU }}">EU {{ v.Size }}
+                                                <form method="POST" action="{{ url_for('admin_delete_variant', variant_id=v.VariantID) }}" style="display: inline;" onsubmit='return confirm({{ ("Hapus varian " ~ v.SKU ~ "?")|tojson }});'>
+                                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                                    <button type="submit" title="Hapus varian {{ v.SKU }}" style="border: none; background: transparent; color: var(--danger); cursor: pointer; padding: 0 0 0 0.25rem;">&times;</button>
+                                                </form>
+                                            </span>
+                                        {% else %}
+                                            <span style="font-size: 0.75rem; color: var(--text-muted);">Belum ada</span>
+                                        {% endfor %}
+                                    </div>
+                                </td>
+                                <td style="text-align: right; white-space: nowrap;">
+                                    <form method="POST" action="{{ url_for('admin_update_price', product_id=p.ProductID) }}" style="display: inline-flex; gap: 0.25rem; align-items: center;" onsubmit='return confirm({{ ("Ubah harga " ~ p.ProductName ~ "? Pesanan lama tidak terpengaruh (harga beku).")|tojson }});'>
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="number" name="base_price" min="0" step="1000" value="{{ '%.0f'|format(p.BasePrice) }}" required style="width: 7.5rem; padding: 0.25rem 0.4rem; font-size: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px;">
+                                        <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;"><i class="fa-solid fa-pen"></i> Ubah Harga</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin_set_discount', product_id=p.ProductID) }}" style="display: inline-flex; gap: 0.25rem; align-items: center; margin-top: 0.35rem;">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <input type="number" name="discount_percent" min="0" max="99.99" step="0.01" placeholder="% diskon" value="{{ '%.0f'|format(p.DiscountPercent) if p.DiscountActive else '' }}" required style="width: 5.5rem; padding: 0.25rem 0.4rem; font-size: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px;">
+                                        <input type="datetime-local" name="discount_end" style="padding: 0.25rem 0.4rem; font-size: 0.8rem; border: 1px solid var(--border-color); border-radius: 6px;">
+                                        <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;"><i class="fa-solid fa-tags"></i> Atur Diskon</button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin_delete_product', product_id=p.ProductID) }}" style="display: inline;" onsubmit='return confirm({{ ("Hapus produk " ~ p.ProductName ~ "?")|tojson }});'>
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; color: var(--danger);"><i class="fa-solid fa-trash"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 2: STORES -->
+    <div id="master-stores" class="master-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">Lokasi Gerai Fisik (STORE)</h3>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Store ID</th>
+                            <th>Nama Gerai / Cabang</th>
+                            <th>Kota</th>
+                            <th>Alamat Lengkap</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for s in stores %}
+                            <tr>
+                                <td><code>{{ s.StoreID }}</code></td>
+                                <td><strong>{{ s.StoreName }}</strong></td>
+                                <td>{{ s.City }}</td>
+                                <td>{{ s.Address }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 3: BRANDS & CATEGORIES -->
+    <div id="master-brands" class="master-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-body">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                <div>
+                    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; color: var(--primary);">
+                        <i class="fa-solid fa-copyright"></i> Master Merek (BRAND)
+                    </h3>
+                    <table class="table">
+                        <thead>
+                            <tr><th>Brand ID</th><th>Nama Brand</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for b in brands %}
+                                <tr><td><code>{{ b.BrandID }}</code></td><td><strong>{{ b.BrandName }}</strong></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div>
+                    <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 1rem; color: var(--primary);">
+                        <i class="fa-solid fa-layer-group"></i> Master Kategori (CATEGORY)
+                    </h3>
+                    <table class="table">
+                        <thead>
+                            <tr><th>Category ID</th><th>Nama Kategori</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for c in categories %}
+                                <tr><td><code>{{ c.CategoryID }}</code></td><td><strong>{{ c.CategoryName }}</strong></td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TAB 4: CUSTOMERS -->
+    <div id="master-cust" class="master-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">Profil Pelanggan Terdaftar (CUSTOMER)</h3>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Cust ID</th>
+                            <th>Nama Lengkap</th>
+                            <th>Alamat Surel (Email)</th>
+                            <th>No. Telepon</th>
+                            <th>Alamat Domisili</th>
+                            <th style="text-align: right;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for cu in customers %}
+                            <tr>
+                                <td><code>{{ cu.CustomerID }}</code></td>
+                                <td><strong>{{ cu.CustomerName }}</strong></td>
+                                <td>{{ cu.Email }}</td>
+                                <td>{{ cu.Phone }}</td>
+                                <td>{{ cu.Address }}</td>
+                                <td style="text-align: right;">
+                                    <form method="POST" action="{{ url_for('admin_reset_customer_password', customer_id=cu.CustomerID) }}" style="display: inline;" onsubmit='return confirm({{ ("Buat kata sandi sementara acak baru untuk pelanggan " ~ cu.CustomerName ~ "?")|tojson }});'>
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-secondary btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;">
+                                            <i class="fa-solid fa-key"></i> Reset Sandi
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ url_for('admin_delete_customer', customer_id=cu.CustomerID) }}" style="display: inline;" onsubmit='return confirm({{ ("Hapus akun pelanggan " ~ cu.CustomerName ~ "? (Ditolak jika sudah punya pesanan)")|tojson }});'>
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-outline btn-sm" style="padding: 0.25rem 0.5rem; font-size: 0.75rem; color: var(--danger);"><i class="fa-solid fa-trash"></i> Hapus</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL TAMBAH PRODUK -->
+<div id="addProductModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: var(--radius-lg); width: 100%; max-width: 500px; padding: 2rem; box-shadow: var(--shadow-lg);">
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--primary); margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-plus"></i> Tambah Master Produk Baru
+        </h3>
+        <form method="POST" action="{{ url_for('admin_add_product') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Product ID (misal: P08):</label>
+                <input type="text" name="product_id" class="form-control" placeholder="P08" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nama Model Produk:</label>
+                <input type="text" name="product_name" class="form-control" placeholder="Contoh: Nike Pegasus 40" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Harga Dasar Katalog (Base Price &ge; 0):</label>
+                <input type="number" name="base_price" class="form-control" placeholder="2100000" min="0" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Brand:</label>
+                <select name="brand_id" class="form-select" required>
+                    {% for b in brands %}
+                        <option value="{{ b.BrandID }}">{{ b.BrandName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Kategori:</label>
+                <select name="category_id" class="form-select" required>
+                    {% for c in categories %}
+                        <option value="{{ c.CategoryID }}">{{ c.CategoryName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeAddProductModal()">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan Produk</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL TAMBAH VARIAN UKURAN -->
+<div id="addVariantModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: var(--radius-lg); width: 100%; max-width: 500px; padding: 2rem; box-shadow: var(--shadow-lg);">
+        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--primary); margin-bottom: 1.25rem;">
+            <i class="fa-solid fa-plus"></i> Tambah Varian Ukuran (SKU)
+        </h3>
+        <form method="POST" action="{{ url_for('admin_add_variant') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Pilih Produk Induk:</label>
+                <select name="product_id" class="form-select" required>
+                    {% for p in products %}
+                        <option value="{{ p.ProductID }}">{{ p.ProductName }} ({{ p.BrandName }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Variant ID (misal: V15):</label>
+                <input type="text" name="variant_id" class="form-control" placeholder="V15" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Kode SKU Unik:</label>
+                <input type="text" name="sku" class="form-control" placeholder="Contoh: NK-PG-42" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Ukuran Fisik (Size EU):</label>
+                <input type="text" name="size" class="form-control" placeholder="Contoh: 42" required>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeAddVariantModal()">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan Varian</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function showMasterTab(tabId) {
+        document.querySelectorAll('.master-tab-pane').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+        document.getElementById(tabId).style.display = 'block';
+        if (tabId === 'master-prod') document.getElementById('btn-tab-prod').classList.add('active');
+        if (tabId === 'master-stores') document.getElementById('btn-tab-stores').classList.add('active');
+        if (tabId === 'master-brands') document.getElementById('btn-tab-brands').classList.add('active');
+        if (tabId === 'master-cust') document.getElementById('btn-tab-cust').classList.add('active');
+    }
+
+    function openAddProductModal() { document.getElementById('addProductModal').style.display = 'flex'; }
+    function closeAddProductModal() { document.getElementById('addProductModal').style.display = 'none'; }
+    function openAddVariantModal() { document.getElementById('addVariantModal').style.display = 'flex'; }
+    function closeAddVariantModal() { document.getElementById('addVariantModal').style.display = 'none'; }
+</script>
+{% endblock %}

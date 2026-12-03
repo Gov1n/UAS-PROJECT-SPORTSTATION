@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}{{ product.ProductName }} | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="max-width: 1080px; margin: 1.5rem auto;">
+
+    <a href="{{ url_for('customer_catalog') }}" class="btn btn-outline btn-sm" style="margin-bottom: 1.5rem;">
+        <i class="fa-solid fa-arrow-left"></i> Kembali ke Katalog
+    </a>
+
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-body" style="padding: 2.25rem;">
+            <div style="display: grid; grid-template-columns: 1fr 1.35fr; gap: 2.5rem; align-items: start;">
+                
+                <!-- PRODUCT IMAGE DISPLAY -->
+                {% set img_url = product_image(product.ProductName, product.ProductID) %}
+                <div>
+                    <div style="height: 340px; background: #f4f6f8; border: 1px solid var(--border-color); border-radius: var(--radius-lg); display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; padding: 1rem;">
+                        <span class="badge" style="position: absolute; top: 15px; left: 15px; z-index: 2; background: var(--primary); color: white; font-size: 0.8rem; font-weight: 700; text-transform: uppercase;">
+                            {{ product.BrandName }}
+                        </span>
+                        <span class="badge" style="position: absolute; top: 15px; right: 15px; z-index: 2; background: var(--accent); color: white; font-size: 0.8rem; font-weight: 700;">
+                            {{ product.CategoryName }}
+                        </span>
+                        {% if img_url %}
+                            <img src="{{ img_url }}" alt="{{ product.ProductName }}" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+                        {% else %}
+                            <i class="fa-solid fa-shoe-prints" style="font-size: 7rem; color: #94a3b8;"></i>
+                        {% endif %}
+                    </div>
+
+                    <div style="margin-top: 1rem; padding: 1rem; background: #f8fafc; border-radius: var(--radius-md); border: 1px solid var(--border-color); font-size: 0.85rem; color: var(--text-muted);">
+                        <i class="fa-solid fa-shield-check" style="color: var(--success);"></i> <strong>100% Produk Original & Berlisensi</strong><br>
+                        Sports Station Indonesia menjamin keaslian produk langsung dari pemegang lisensi resmi.
+                    </div>
+                </div>
+
+                <!-- PRODUCT ACTIONS & SPECS -->
+                <div>
+                    <span style="font-size: 0.85rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em;">
+                        {{ product.BrandName }} &bull; {{ product.CategoryName }}
+                    </span>
+                    <h1 style="font-size: 2rem; font-weight: 800; color: var(--primary); margin: 0.25rem 0 0.75rem 0;">
+                        {{ product.ProductName }}
+                    </h1>
+                    <div data-live-price="{{ product.ProductID }}"
+                         data-live-mode="detail"
+                         data-live-state="{{ '%.0f'|format(product.BasePrice) }}|{{ '%.0f'|format(product.EffectivePrice) }}|{{ 1 if product.DiscountActive else 0 }}|{{ '%.0f'|format(product.DiscountPercent or 0) }}|{{ product.DiscountEnd.strftime('%d-%m-%Y %H:%M') if product.DiscountEnd else '' }}"
+                         style="font-size: 1.85rem; font-weight: 800; color: var(--accent); margin-bottom: 1.5rem;">
+                        {% if product.DiscountActive %}
+                            <span style="text-decoration: line-through; color: var(--text-muted); font-size: 1.1rem; font-weight: 500;">Rp {{ "{:,.0f}".format(product.BasePrice).replace(',', '.') }}</span>
+                            <span class="badge" style="background: #fee2e2; color: #dc2626; font-size: 0.85rem;">DISKON {{ "%.0f"|format(product.DiscountPercent) }}%</span><br>
+                            Rp {{ "{:,.0f}".format(product.EffectivePrice).replace(',', '.') }}
+                            <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-left: 0.5rem;">(berlaku sampai {{ product.DiscountEnd.strftime('%d-%m-%Y %H:%M') }})</span>
+                        {% else %}
+                            Rp {{ "{:,.0f}".format(product.EffectivePrice).replace(',', '.') }}
+                            <span style="font-size: 0.85rem; font-weight: 500; color: var(--text-muted); margin-left: 0.5rem;">(Harga Katalog)</span>
+                        {% endif %}
+                    </div>
+
+                    {% if variants %}
+                        <form action="{{ url_for('customer_add_to_cart') }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="product_id" value="{{ product.ProductID }}">
+
+                            <!-- SIZE SELECTOR -->
+                            <div class="form-group" style="margin-bottom: 1.5rem;">
+                                <label class="form-label" style="font-size: 1rem;">
+                                    <i class="fa-solid fa-ruler-horizontal"></i> Pilih Varian Ukuran (EU Size):
+                                </label>
+                                <div style="display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.5rem;">
+                                    {% for v in variants %}
+                                        <label style="cursor: pointer;">
+                                            <input type="radio" name="variant_id" value="{{ v.VariantID }}" class="variant-radio" {% if loop.first %}checked{% endif %} style="display: none;" onchange="updateSelectedVariant('{{ v.VariantID }}', '{{ v.SKU }}', '{{ v.Size }}')">
+                                            <div class="size-pill-box" id="size-pill-{{ v.VariantID }}" style="padding: 0.65rem 1.25rem; border: 2px solid {% if loop.first %}var(--accent){% else %}var(--border-color){% endif %}; border-radius: var(--radius-md); font-weight: 700; background: {% if loop.first %}#fff7ed{% else %}white{% endif %}; transition: all 0.2s; text-align: center;">
+                                                <div style="font-size: 1.1rem; color: var(--primary);">EU {{ v.Size }}</div>
+                                                <div style="font-size: 0.7rem; color: var(--text-muted);">{{ v.SKU }}</div>
+                                            </div>
+                                        </label>
+                                    {% endfor %}
+                                </div>
+                            </div>
+
+                            <!-- QUANTITY -->
+                            <div class="form-group" style="margin-bottom: 1.75rem; max-width: 180px;">
+                                <label class="form-label">Jumlah Unit (Qty):</label>
+                                <input type="number" name="quantity" class="form-control" value="1" min="1" max="10" required>
+                            </div>
+
+                            <!-- ADD TO CART & CANCEL BUTTONS -->
+                            <div style="display: flex; gap: 1rem;">
+                                <button type="submit" class="btn btn-primary" style="flex: 2; padding: 0.85rem 1.5rem; font-size: 1.05rem;">
+                                    <i class="fa-solid fa-cart-plus"></i> Tambahkan ke Keranjang
+                                </button>
+                                <a href="{{ url_for('customer_catalog') }}" class="btn btn-outline" style="flex: 1;">
+                                    Batalkan
+                                </a>
+                            </div>
+                        </form>
+                    {% else %}
+                        <div class="alert alert-warning">
+                            <i class="fa-solid fa-triangle-exclamation"></i> Varian ukuran belum didaftarkan untuk produk ini.
+                        </div>
+                    {% endif %}
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- PETA & KETERSEDIAAN STOK FISIK DI GERAI CABANG (MAP / STORE LOCATOR) -->
+    <div class="card">
+        <div class="card-header" style="background: #f8fafc;">
+            <div>
+                <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">
+                    <i class="fa-solid fa-map-location-dot" style="color: var(--accent);"></i> Ketersediaan Stok Fisik di Gerai Cabang (Multi-Store Inventory)
+                </h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    Sistem mendeteksi saldo stok barang di masing-masing lokasi toko fisik untuk mendukung alur pemenuhan <em>Ship-from-Store</em>.
+                </p>
+            </div>
+            <span class="badge" style="background: #0ea5e9; color: white;">LIVE STOK OMNICHANNEL</span>
+        </div>
+
+        <div class="card-body">
+            <div class="store-stock-grid">
+                {% for st in store_stocks %}
+                    <div class="store-card {% if st.TotalStock == 0 %}out-stock{% elif st.TotalStock <= 3 %}low-stock{% else %}has-stock{% endif %}">
+                        <div style="display: flex; justify-content: space-between; align-items: flex-start;">
+                            <div class="store-name">{{ st.StoreName }}</div>
+                            <span class="badge {% if st.TotalStock == 0 %}badge-stock-empty{% elif st.TotalStock <= 3 %}badge-stock-low{% else %}badge-stock-safe{% endif %}">
+                                {% if st.TotalStock == 0 %}
+                                    <i class="fa-solid fa-circle-xmark"></i> Habis
+                                {% elif st.TotalStock <= 3 %}
+                                    <i class="fa-solid fa-triangle-exclamation"></i> Menipis
+                                {% else %}
+                                    <i class="fa-solid fa-circle-check"></i> Tersedia
+                                {% endif %}
+                            </span>
+                        </div>
+                        <div class="store-city"><i class="fa-solid fa-location-pin"></i> {{ st.City }} &bull; {{ st.Address }}</div>
+                        
+                        <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--border-color); display: flex; justify-content: space-between; align-items: center;">
+                            <span style="font-size: 0.8rem; color: var(--text-muted);">Saldo Fisik Gerai:</span>
+                            <span class="store-qty-badge" style="font-size: 1.1rem; color: {% if st.TotalStock == 0 %}var(--danger){% elif st.TotalStock <= 3 %}var(--warning){% else %}var(--success){% endif %};">
+                                {{ st.TotalStock }} unit
+                            </span>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+
+            <!-- DETAILED VARIANT BREAKDOWN PER STORE -->
+            <div style="margin-top: 1.5rem; background: #f8fafc; padding: 1.25rem; border-radius: var(--radius-md); border: 1px solid var(--border-color);">
+                <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--primary); margin-bottom: 0.75rem;">
+                    <i class="fa-solid fa-table-list"></i> Rincian Stok per Varian Ukuran & Gerai Penyuplai:
+                </h4>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Lokasi Gerai Cabang</th>
+                                <th>Kota</th>
+                                <th>SKU Varian</th>
+                                <th>Ukuran (EU)</th>
+                                <th>Saldo Stok Fisik</th>
+                                <th>Status Ketersediaan</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for row in detailed_stocks %}
+                                <tr>
+                                    <td><strong>{{ row.StoreName }}</strong></td>
+                                    <td>{{ row.City }}</td>
+                                    <td><code>{{ row.SKU }}</code></td>
+                                    <td><span class="size-chip">{{ row.Size }}</span></td>
+                                    <td><strong>{{ row.Quantity }} unit</strong></td>
+                                    <td>
+                                        <span class="badge {% if row.Quantity == 0 %}badge-stock-empty{% elif row.Quantity <= 3 %}badge-stock-low{% else %}badge-stock-safe{% endif %}">
+                                            {% if row.Quantity == 0 %}Habis (0){% elif row.Quantity <= 3 %}Menipis ({{ row.Quantity }}){% else %}Aman ({{ row.Quantity }}){% endif %}
+                                        </span>
+                                    </td>
+                                </tr>
+                            {% else %}
+                                <tr>
+                                    <td colspan="6" style="text-align: center; color: var(--text-muted);">Belum ada alokasi persediaan di tabel INVENTORY_STOCK.</td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function updateSelectedVariant(variantId, sku, size) {
+        document.querySelectorAll('.size-pill-box').forEach(el => {
+            el.style.borderColor = 'var(--border-color)';
+            el.style.background = 'white';
+        });
+        const activePill = document.getElementById('size-pill-' + variantId);
+        if (activePill) {
+            activePill.style.borderColor = 'var(--accent)';
+            activePill.style.background = '#fff7ed';
+        }
+    }
+</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/live-price.js') }}"></script>
+{% endblock %}

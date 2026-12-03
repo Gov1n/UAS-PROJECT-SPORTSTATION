@@ -1,0 +1,64 @@
+<header class="navbar">
+    <div class="nav-container">
+        <a href="{% if session.get('role') == 'admin' %}{{ url_for('admin_dashboard') }}{% else %}{{ url_for('customer_catalog') }}{% endif %}" class="brand-logo">
+            <span class="brand-icon"><i class="fa-solid fa-bolt"></i></span>
+            <span class="brand-text">SPORTS STATION</span>
+            <span class="brand-badge">OMNICHANNEL</span>
+        </a>
+
+        <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-label="Buka menu navigasi">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <div class="nav-drawer" data-nav-menu>
+            <ul class="nav-links">
+                {% if session.get('role') == 'customer' %}
+                    <li><a href="{{ url_for('customer_catalog') }}" class="nav-link"><i class="fa-solid fa-shoe-prints"></i> Katalog Produk</a></li>
+                    <li><a href="{{ url_for('customer_orders') }}" class="nav-link"><i class="fa-solid fa-receipt"></i> Pesanan Saya</a></li>
+                    <li><a href="{{ url_for('customer_profile') }}" class="nav-link"><i class="fa-solid fa-user-pen"></i> Profil Saya</a></li>
+                {% elif session.get('role') == 'admin' %}
+                    <li><a href="{{ url_for('admin_dashboard') }}" class="nav-link"><i class="fa-solid fa-chart-line"></i> Dashboard</a></li>
+                    <li><a href="{{ url_for('admin_stock') }}" class="nav-link"><i class="fa-solid fa-boxes-stacked"></i> Koordinasi Stok</a></li>
+                    <li><a href="{{ url_for('admin_orders') }}" class="nav-link"><i class="fa-solid fa-truck-ramp-box"></i> Kelola Pesanan</a></li>
+                    <li><a href="{{ url_for('admin_master') }}" class="nav-link"><i class="fa-solid fa-database"></i> Master Data</a></li>
+                    <li><a href="{{ url_for('admin_reports') }}" class="nav-link"><i class="fa-solid fa-file-invoice-dollar"></i> Laporan Analitis</a></li>
+                    <li><a href="{{ url_for('admin_testing') }}" class="nav-link"><i class="fa-solid fa-vial-circle-check"></i> Uji Constraint</a></li>
+                {% else %}
+                    <li><a href="{{ url_for('customer_catalog') }}" class="nav-link"><i class="fa-solid fa-shoe-prints"></i> Katalog Produk</a></li>
+                    <li><a href="{{ url_for('customer_cart') }}" class="nav-link"><i class="fa-solid fa-bag-shopping"></i> Keranjang ({{ cart_count if cart_count is defined else session.get('cart', [])|length }})</a></li>
+                {% endif %}
+            </ul>
+
+            <div class="nav-actions">
+                {% if session.get('role') == 'customer' %}
+                    <a href="{{ url_for('customer_cart') }}" class="cart-pill">
+                        <i class="fa-solid fa-cart-shopping"></i>
+                        <span>Keranjang</span>
+                        <span class="cart-counter tabular-nums">{{ cart_count if cart_count is defined else session.get('cart', [])|length }}</span>
+                    </a>
+                    <div class="user-badge">
+                        <i class="fa-solid fa-user-circle"></i>
+                        <span class="user-name">{{ session.get('user_name', 'Customer') }}</span>
+                        <span class="role-tag role-customer">Pelanggan</span>
+                    </div>
+                    <a href="{{ url_for('logout') }}" class="btn-logout" title="Keluar">
+                        <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                    </a>
+                {% elif session.get('role') == 'admin' %}
+                    <div class="user-badge">
+                        <i class="fa-solid fa-user-shield"></i>
+                        <span class="user-name">{{ session.get('user_name', 'Owner') }}</span>
+                        <span class="role-tag role-admin">Owner</span>
+                    </div>
+                    <a href="{{ url_for('logout') }}" class="btn-logout" title="Keluar">
+                        <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                    </a>
+                {% else %}
+                    <a href="{{ url_for('auth_page') }}" class="btn btn-primary btn-sm">
+                        <i class="fa-solid fa-arrow-right-to-bracket"></i> Masuk / Daftar
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</header>

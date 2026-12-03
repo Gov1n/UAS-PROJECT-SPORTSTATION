@@ -1,0 +1,223 @@
+{% extends "base.html" %}
+
+{% block title %}Koordinasi Stok Multi-Gerai | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--primary);">
+                <i class="fa-solid fa-boxes-stacked" style="color: var(--accent);"></i> Koordinasi Stok Multi-Gerai (Inventory Stock)
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+                Kelola saldo persediaan fisik per varian ukuran di masing-masing gerai cabang untuk mencegah <em>ghost inventory</em>.
+            </p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" onclick="openAddStockModal()">
+            <i class="fa-solid fa-plus"></i> Alokasikan Stok ke Gerai
+        </button>
+    </div>
+
+    <!-- FILTER CARD -->
+    <div class="card" style="padding: 1.25rem; margin-bottom: 1.5rem;">
+        <form method="GET" action="{{ url_for('admin_stock') }}" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+            <div style="flex: 1; min-width: 200px;">
+                <label class="form-label">Filter Lokasi Gerai Fisik</label>
+                <select name="store_id" class="form-select">
+                    <option value="">Semua Gerai Cabang</option>
+                    {% for s in stores %}
+                        <option value="{{ s.StoreID }}" {% if selected_store == s.StoreID %}selected{% endif %}>{{ s.StoreName }} ({{ s.City }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 180px;">
+                <label class="form-label">Filter Kategori</label>
+                <select name="category_id" class="form-select">
+                    <option value="">Semua Kategori</option>
+                    {% for c in categories %}
+                        <option value="{{ c.CategoryID }}" {% if selected_category == c.CategoryID %}selected{% endif %}>{{ c.CategoryName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="btn btn-dark btn-sm"><i class="fa-solid fa-filter"></i> Terapkan</button>
+                <a href="{{ url_for('admin_stock') }}" class="btn btn-outline btn-sm" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <!-- INVENTORY TABLE -->
+    <div class="card">
+        <div class="card-header">
+            <h3 style="font-size: 1.1rem; font-weight: 700;">
+                <i class="fa-solid fa-list-check"></i> Daftar Saldo Stok Aktif ({{ stocks|length }} baris persediaan)
+            </h3>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Stock ID</th>
+                            <th>Gerai Cabang</th>
+                            <th>Produk & Brand</th>
+                            <th>SKU Varian</th>
+                            <th>Ukuran</th>
+                            <th>Saldo Stok</th>
+                            <th>Status Saldo</th>
+                            <th>Terakhir Diperbarui</th>
+                            <th style="text-align: right;">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for st in stocks %}
+                            <tr>
+                                <td>#{{ st.StockID }}</td>
+                                <td>
+                                    <strong>{{ st.StoreName }}</strong>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);"><i class="fa-solid fa-location-dot"></i> {{ st.City }}</div>
+                                </td>
+                                <td>
+                                    <strong>{{ st.ProductName }}</strong>
+                                    <div style="font-size: 0.75rem; color: var(--text-muted);">{{ st.BrandName }} &bull; {{ st.CategoryName }}</div>
+                                </td>
+                                <td><code>{{ st.SKU }}</code></td>
+                                <td><span class="size-chip">{{ st.Size }}</span></td>
+                                <td>
+                                    <strong style="font-size: 1.1rem; color: {% if st.Quantity == 0 %}var(--danger){% elif st.Quantity <= 3 %}var(--warning){% else %}var(--success){% endif %};">
+                                        {{ st.Quantity }} unit
+                                    </strong>
+                                </td>
+                                <td>
+                                    <span class="badge {% if st.Quantity == 0 %}badge-stock-empty{% elif st.Quantity <= 3 %}badge-stock-low{% else %}badge-stock-safe{% endif %}">
+                                        {% if st.Quantity == 0 %}Habis (0){% elif st.Quantity <= 3 %}Menipis{% else %}Aman{% endif %}
+                                    </span>
+                                </td>
+                                <td style="font-size: 0.8rem; color: var(--text-muted);">
+                                    {{ st.UpdatedAt }}
+                                </td>
+                                <td style="text-align: right;">
+                                    <button type="button" class="btn btn-outline btn-sm" onclick='openUpdateStockModal({{ st.StockID|tojson }}, {{ st.StoreName|tojson }}, {{ st.ProductName|tojson }}, {{ st.SKU|tojson }}, {{ st.Size|tojson }}, {{ st.Quantity|tojson }})'>
+                                        <i class="fa-solid fa-pen-to-square"></i> Update Stok
+                                    </button>
+                                    <form method="POST" action="{{ url_for('admin_delete_stock', stock_id=st.StockID) }}" style="display: inline;" onsubmit="return confirm('Hapus baris stok #{{ st.StockID }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn btn-outline btn-sm" style="color: var(--danger);"><i class="fa-solid fa-trash"></i> Hapus</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- MODAL UPDATE STOK -->
+<div id="updateStockModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: var(--radius-lg); width: 100%; max-width: 450px; padding: 2rem; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">
+                <i class="fa-solid fa-pen-to-square" style="color: var(--accent);"></i> Sesuaikan Saldo Stok
+            </h3>
+            <button type="button" onclick="closeUpdateStockModal()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer;">&times;</button>
+        </div>
+
+        <div style="background: #f8fafc; padding: 1rem; border-radius: var(--radius-md); border: 1px solid var(--border-color); margin-bottom: 1.25rem; font-size: 0.85rem;">
+            <div><strong>Gerai:</strong> <span id="modalStoreName"></span></div>
+            <div><strong>Produk:</strong> <span id="modalProductName"></span></div>
+            <div><strong>SKU / Ukuran:</strong> <code id="modalSKU"></code> (EU <span id="modalSize"></span>)</div>
+        </div>
+
+        <form id="updateStockForm" method="POST" action="">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" id="modalStockID" name="stock_id">
+            <div class="form-group">
+                <label class="form-label">Jumlah Saldo Fisik Baru (Kuantitas &ge; 0):</label>
+                <input type="number" name="quantity" id="modalQuantityInput" class="form-control" min="0" required>
+                <small style="color: var(--text-muted); font-size: 0.75rem;">
+                    *Dilindungi constraint <code>chk_stock_qty (Quantity &ge; 0)</code>.
+                </small>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeUpdateStockModal()">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Simpan Pembaruan</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- MODAL ALOKASI STOK BARU -->
+<div id="addStockModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: var(--radius-lg); width: 100%; max-width: 500px; padding: 2rem; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+            <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">
+                <i class="fa-solid fa-plus" style="color: var(--accent);"></i> Alokasikan Stok Varian ke Gerai
+            </h3>
+            <button type="button" onclick="closeAddStockModal()" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer;">&times;</button>
+        </div>
+
+        <form method="POST" action="{{ url_for('admin_add_stock') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Pilih Lokasi Gerai Fisik:</label>
+                <select name="store_id" class="form-select" required>
+                    {% for s in stores %}
+                        <option value="{{ s.StoreID }}">{{ s.StoreName }} ({{ s.City }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Pilih Varian Produk (SKU & Ukuran):</label>
+                <select name="variant_id" class="form-select" required>
+                    {% for v in all_variants %}
+                        <option value="{{ v.VariantID }}">
+                            {{ v.ProductName }} - SKU: {{ v.SKU }} (EU {{ v.Size }})
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label">Jumlah Saldo Fisik Awal (Qty &ge; 0):</label>
+                <input type="number" name="quantity" class="form-control" value="10" min="0" required>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeAddStockModal()">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">Tambahkan Alokasi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function openUpdateStockModal(stockId, storeName, prodName, sku, size, qty) {
+        document.getElementById('modalStockID').value = stockId;
+        document.getElementById('modalStoreName').innerText = storeName;
+        document.getElementById('modalProductName').innerText = prodName;
+        document.getElementById('modalSKU').innerText = sku;
+        document.getElementById('modalSize').innerText = size;
+        document.getElementById('modalQuantityInput').value = qty;
+        document.getElementById('updateStockForm').action = '/admin/stock/' + stockId + '/update';
+        document.getElementById('updateStockModal').style.display = 'flex';
+    }
+
+    function closeUpdateStockModal() {
+        document.getElementById('updateStockModal').style.display = 'none';
+    }
+
+    function openAddStockModal() {
+        document.getElementById('addStockModal').style.display = 'flex';
+    }
+
+    function closeAddStockModal() {
+        document.getElementById('addStockModal').style.display = 'none';
+    }
+</script>
+{% endblock %}

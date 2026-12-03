@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Laporan Analitis Bisnis (Q1-Q8) | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.75rem;">
+        <div>
+            <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--primary);">
+                <i class="fa-solid fa-file-invoice-dollar" style="color: var(--accent);"></i> Laporan Kueri Analitis Bisnis (Tahap 5)
+            </h1>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 0.25rem;">
+                Implementasi 8 kueri analitis terstruktur (JOIN, Agregasi, GROUP BY, HAVING, subquery) untuk menjawab kebutuhan keputusan ritel.
+            </p>
+        </div>
+        <span class="badge" style="background: var(--accent); color: white; padding: 0.5rem 1rem; font-size: 0.85rem;">
+            8 QUERY TERINTEGRASI MYSQL
+        </span>
+    </div>
+
+    <!-- TABS QUERY Q1 - Q8 -->
+    <div class="tabs" style="background: white; border-radius: var(--radius-md) var(--radius-md) 0 0; padding: 0.5rem 1rem 0 1rem; border: 1px solid var(--border-color); border-bottom: none; overflow-x: auto; flex-wrap: nowrap;">
+        <button class="tab-btn active" id="btn-q1" onclick="showQueryTab('pane-q1')">Q1. Audit Harga Beku</button>
+        <button class="tab-btn" id="btn-q2" onclick="showQueryTab('pane-q2')">Q2. Pelanggan Inaktif</button>
+        <button class="tab-btn" id="btn-q3" onclick="showQueryTab('pane-q3')">Q3. Top 5 Terlaris</button>
+        <button class="tab-btn" id="btn-q4" onclick="showQueryTab('pane-q4')">Q4. Omzet per Brand</button>
+        <button class="tab-btn" id="btn-q5" onclick="showQueryTab('pane-q5')">Q5. Varian Belum Terjual</button>
+        <button class="tab-btn" id="btn-q6" onclick="showQueryTab('pane-q6')">Q6. Performa Gerai</button>
+        <button class="tab-btn" id="btn-q7" onclick="showQueryTab('pane-q7')">Q7. Visibilitas Stok</button>
+        <button class="tab-btn" id="btn-q8" onclick="showQueryTab('pane-q8')">Q8. Audit TotalAmount</button>
+    </div>
+
+    <!-- PANE Q1 -->
+    <div id="pane-q1" class="query-tab-pane card" style="border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q1: Riwayat Transaksi Pelanggan & Audit Pembekuan Harga (5-Table INNER JOIN)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    <strong>Aturan Bisnis R9:</strong> Membandingkan <code>BasePrice</code> katalog saat ini dengan <code>ChargedPrice</code> yang dibekukan saat checkout.
+                </p>
+            </div>
+            <span class="badge" style="background: #3b82f6; color: white;">Aktor: Manajemen Eksekutif</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th><th>Tanggal</th><th>Pelanggan</th><th>Status</th><th>SKU</th><th>Produk</th><th>Harga Katalog</th><th>Harga Beku Checkout</th><th>Qty</th><th>Subtotal</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q1_data %}
+                            <tr>
+                                <td><strong>#{{ r.OrderID }}</strong></td>
+                                <td>{{ r.OrderDate }}</td>
+                                <td>{{ r.CustomerName }}</td>
+                                <td><span class="badge badge-{{ r.OrderStatus|lower }}">{{ r.OrderStatus }}</span></td>
+                                <td><code>{{ r.SKU }}</code></td>
+                                <td>{{ r.ProductName }}</td>
+                                <td>Rp {{ "{:,.0f}".format(r.HargaKatalogSaatIni).replace(',', '.') }}</td>
+                                <td style="color: #059669; font-weight: 700;">Rp {{ "{:,.0f}".format(r.HargaBekuSaatCheckout).replace(',', '.') }}</td>
+                                <td>{{ r.Quantity }}</td>
+                                <td><strong>Rp {{ "{:,.0f}".format(r.SubtotalItem).replace(',', '.') }}</strong></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANE Q2 -->
+    <div id="pane-q2" class="query-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q2: Pelanggan Terdaftar yang Belum Pernah Berbelanja (LEFT JOIN WHERE IS NULL)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    <strong>Aturan Bisnis R2:</strong> Membuktikan bahwa akun pengguna boleh ada tanpa kewajiban memiliki pesanan (Berguna untuk strategi retargeting promo).
+                </p>
+            </div>
+            <span class="badge" style="background: #10b981; color: white;">Aktor: Tim Pemasaran</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Customer ID</th><th>Nama Pelanggan</th><th>Email</th><th>Telepon</th><th>Alamat Domisili</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q2_data %}
+                            <tr>
+                                <td><code>{{ r.CustomerID }}</code></td>
+                                <td><strong>{{ r.CustomerName }}</strong></td>
+                                <td>{{ r.Email }}</td>
+                                <td>{{ r.Phone }}</td>
+                                <td>{{ r.Address }}</td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5" style="text-align: center; color: var(--text-muted);">Semua pelanggan terdaftar pernah melakukan pesanan.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANE Q3 -->
+    <div id="pane-q3" class="query-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q3: Top 5 Varian Produk Paling Banyak Terjual (SUM, GROUP BY, ORDER BY, LIMIT)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    Pesanan dengan status <em>Cancelled</em> secara otomatis dikecualikan agar perhitungan unit dan pendapatan bersih valid.
+                </p>
+            </div>
+            <span class="badge" style="background: #f59e0b; color: white;">Aktor: Manajemen Eksekutif</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Peringkat</th><th>Variant ID</th><th>SKU</th><th>Nama Model Produk</th><th>Ukuran</th><th>Total Unit Terjual</th><th>Total Pendapatan Varian</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q3_data %}
+                            <tr>
+                                <td><span class="badge" style="background: var(--accent); color: white;">#{{ loop.index }}</span></td>
+                                <td><code>{{ r.VariantID }}</code></td>
+                                <td><strong>{{ r.SKU }}</strong></td>
+                                <td>{{ r.ProductName }}</td>
+                                <td><span class="size-chip">EU {{ r.Size }}</span></td>
+                                <td><strong style="color: var(--primary);">{{ r.TotalUnitTerjual }} unit</strong></td>
+                                <td style="font-weight: 700; color: #059669;">Rp {{ "{:,.0f}".format(r.TotalPendapatanVarian).replace(',', '.') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANE Q4 -->
+    <div id="pane-q4" class="query-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q4: Omzet Penjualan per Merek di Atas Rp 2.000.000 (INNER JOIN 5 Tabel, GROUP BY, HAVING)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    Rata-rata harga dihitung tertimbang per unit (Total Omzet / Total Unit Terjual), bukan rata-rata baris biasa.
+                </p>
+            </div>
+            <span class="badge" style="background: #8b5cf6; color: white;">Aktor: Manajemen Eksekutif</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Brand ID</th><th>Nama Brand Merek</th><th>Jumlah Nota Transaksi</th><th>Total Unit Terjual</th><th>Rata-rata Harga / Unit</th><th>Total Omzet Merek</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q4_data %}
+                            <tr>
+                                <td><code>{{ r.BrandID }}</code></td>
+                                <td><strong>{{ r.BrandName }}</strong></td>
+                                <td>{{ r.JumlahNotaTransaksi }} nota</td>
+                                <td>{{ r.TotalUnitTerjual }} pasang</td>
+                                <td>Rp {{ "{:,.0f}".format(r.RataRataHargaPerUnit).replace(',', '.') }}</td>
+                                <td><strong style="font-size: 1.05rem; color: var(--accent);">Rp {{ "{:,.0f}".format(r.TotalOmzetMerek).replace(',', '.') }}</strong></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANE Q5 -->
+    <div id="pane-q5" class="query-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q5: Varian Produk yang Belum Pernah Dipesan (Double LEFT JOIN)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    <strong>Aturan Bisnis R4:</strong> Menampilkan produk katalog yang belum pernah dibeli pelanggan untuk dasar program diskon/promosi.
+                </p>
+            </div>
+            <span class="badge" style="background: #0ea5e9; color: white;">Aktor: Pengelola Persediaan</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Product ID</th><th>Nama Produk</th><th>Brand</th><th>Variant ID</th><th>SKU</th><th>Ukuran</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q5_data %}
+                            <tr>
+                                <td><code>{{ r.ProductID }}</code></td>
+                                <td><strong>{{ r.ProductName }}</strong></td>
+                                <td>{{ r.BrandName }}</td>
+                                <td><code>{{ r.VariantID }}</code></td>
+                                <td>{{ r.SKU }}</td>
+                                <td><span class="size-chip">EU {{ r.Size }}</span></td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANE Q6 -->
+    <div id="pane-q6" class="query-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q6: Kinerja Pemenuhan Pesanan per Gerai Fisik (Ship-from-Store Agregasi)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    <strong>Aturan Bisnis R10:</strong> Menggunakan LEFT JOIN dengan COUNT, SUM, AVG, MIN, MAX sehingga gerai yang belum mendapat pesanan tetap tampil.
+                </p>
+            </div>
+            <span class="badge" style="background: #059669; color: white;">Aktor: Eksekutif & Operasional</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Store ID</th><th>Nama Cabang Gerai</th><th>Kota</th><th>Pesanan Valid</th><th>Total Omzet Gerai</th><th>Rata-rata Nilai Order</th><th>Nilai Terkecil</th><th>Nilai Terbesar</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q6_data %}
+                            <tr>
+                                <td><code>{{ r.StoreID }}</code></td>
+                                <td><strong>{{ r.StoreName }}</strong></td>
+                                <td>{{ r.City }}</td>
+                                <td>{{ r.JumlahPesananValid }} nota</td>
+                                <td><strong style="color: var(--accent);">Rp {{ "{:,.0f}".format(r.TotalOmzetGerai).replace(',', '.') }}</strong></td>
+                                <td>Rp {{ "{:,.0f}".format(r.RataRataNilaiOrder).replace(',', '.') }}</td>
+                                <td>Rp {{ "{:,.0f}".format(r.TransaksiTerkecil).replace(',', '.') }}</td>
+                                <td>Rp {{ "{:,.0f}".format(r.TransaksiTerbesar).replace(',', '.') }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANE Q7 -->
+    <div id="pane-q7" class="query-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q7: Visibilitas Stok Lintas Gerai per Kategori (CASE WHEN Status)</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    <strong>Aturan Bisnis R11:</strong> Mencegah <em>ghost inventory</em> dengan mengklasifikasikan status stok: Habis (0), Menipis (1–3), Aman (&gt; 3).
+                </p>
+            </div>
+            <span class="badge" style="background: #e11d48; color: white;">Aktor: Staf Pemenuhan</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Kategori</th><th>Nama Produk</th><th>SKU</th><th>Ukuran</th><th>Lokasi Gerai</th><th>Kota</th><th>Saldo Fisik</th><th>Status Stok</th><th>Terakhir Update</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q7_data %}
+                            <tr>
+                                <td><span class="badge" style="background: #f1f5f9; color: var(--primary);">{{ r.Kategori }}</span></td>
+                                <td><strong>{{ r.NamaProduk }}</strong></td>
+                                <td><code>{{ r.SKU }}</code></td>
+                                <td><span class="size-chip">{{ r.Ukuran }}</span></td>
+                                <td>{{ r.LokasiGerai }}</td>
+                                <td>{{ r.Kota }}</td>
+                                <td><strong>{{ r.SaldoStokFisik }} unit</strong></td>
+                                <td>
+                                    <span class="badge {% if r.StatusStok == 'Habis' %}badge-stock-empty{% elif r.StatusStok == 'Menipis' %}badge-stock-low{% else %}badge-stock-safe{% endif %}">
+                                        {{ r.StatusStok }}
+                                    </span>
+                                </td>
+                                <td style="font-size: 0.8rem; color: var(--text-muted);">{{ r.TerakhirDiperbarui }}</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- PANE Q8 -->
+    <div id="pane-q8" class="query-tab-pane card" style="display: none; border-top-left-radius: 0;">
+        <div class="card-header">
+            <div>
+                <h3 style="font-size: 1.1rem; font-weight: 700;">Q8: Audit Konsistensi Nilai Turunan TotalAmount terhadap ORDER_DETAIL</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.2rem;">
+                    Memvalidasi apakah nilai turunan <code>ORDERS.TotalAmount</code> identik secara presisi dengan hasil kalkulasi trigger agregasi <code>SUM(Quantity * ChargedPrice)</code>.
+                </p>
+            </div>
+            <span class="badge" style="background: #10b981; color: white;">Audit Integritas Data</span>
+        </div>
+        <div class="card-body" style="padding: 0;">
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr><th>Order ID</th><th>Status Pesanan</th><th>Total Tercatat (ORDERS)</th><th>Total Dihitung (ORDER_DETAIL)</th><th>Status Audit Integritas</th></tr>
+                    </thead>
+                    <tbody>
+                        {% for r in q8_data %}
+                            <tr>
+                                <td><strong>#{{ r.OrderID }}</strong></td>
+                                <td><span class="badge badge-{{ r.OrderStatus|lower }}">{{ r.OrderStatus }}</span></td>
+                                <td>Rp {{ "{:,.0f}".format(r.TotalTercatat).replace(',', '.') }}</td>
+                                <td>Rp {{ "{:,.0f}".format(r.TotalDihitung).replace(',', '.') }}</td>
+                                <td>
+                                    {% if r.StatusAudit == 'Sesuai' %}
+                                        <span class="badge" style="background: #d1fae5; color: #065f46;">
+                                            <i class="fa-solid fa-circle-check"></i> 100% Sesuai
+                                        </span>
+                                    {% else %}
+                                        <span class="badge" style="background: #fee2e2; color: #991b1b;">
+                                            <i class="fa-solid fa-triangle-exclamation"></i> Ada Selisih
+                                        </span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    function showQueryTab(paneId) {
+        document.querySelectorAll('.query-tab-pane').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+        document.getElementById(paneId).style.display = 'block';
+        const num = paneId.replace('pane-', '');
+        document.getElementById('btn-' + num).classList.add('active');
+    }
+</script>
+{% endblock %}

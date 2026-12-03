@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+
+{% block title %}Masuk & Registrasi | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="max-width: 900px; margin: 2rem auto;">
+
+    <!-- HEADER TITLE -->
+    <div style="text-align: center; margin-bottom: 2rem;">
+        <h1 style="font-size: 1.85rem; font-weight: 800; color: var(--primary);">
+            <i class="fa-solid fa-store" style="color: var(--accent);"></i> PORTAL SISTEM RITEL SPORTS STATION
+        </h1>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.35rem;">
+            Silakan pilih peran Anda untuk mengakses layanan omnichannel atau koordinasi ritel.
+        </p>
+    </div>
+
+    <!-- ROLE CARD SWITCHER / TABS -->
+    <div class="card" style="box-shadow: var(--shadow-lg);">
+        <div class="tabs" style="padding: 0.5rem 1rem 0 1rem; background: #f8fafc; border-bottom: 1px solid var(--border-color);">
+            <button class="tab-btn active" id="tab-cust-btn" onclick="switchTab('customer-tab')">
+                <i class="fa-solid fa-user"></i> Portal Pelanggan (Customer)
+            </button>
+            <button class="tab-btn" id="tab-owner-btn" onclick="switchTab('owner-tab')">
+                <i class="fa-solid fa-shield-halved"></i> Portal Owner / Staf Ritel
+            </button>
+        </div>
+
+        <div class="card-body" style="padding: 2rem;">
+            
+            <!-- TAB 1: CUSTOMER PORTAL -->
+            <div id="customer-tab" class="tab-content">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+                    
+                    <!-- LOGIN FORM -->
+                    <div style="border-right: 1px solid var(--border-color); padding-right: 1.5rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem;">
+                            <span class="badge" style="background: #3b82f6; color: white;">LOGIN</span>
+                            <h3 style="font-size: 1.2rem; font-weight: 700;">Masuk Akun Pelanggan</h3>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                            Masuk untuk belanja sepatu, cek stok gerai, dan pantau pesanan.
+                        </p>
+
+                        <form action="{{ url_for('login_customer') }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="form-group">
+                                <label class="form-label">Alamat Email</label>
+                                <input type="email" name="email" class="form-control" placeholder="arya@mail.com" value="arya@mail.com" required>
+                            </div>
+                            <div class="form-group">
+                                <div style="display: flex; justify-content: space-between; align-items: center;">
+                                    <label class="form-label" style="margin-bottom: 0;">Kata Sandi</label>
+                                    <a href="javascript:void(0)" onclick="openForgotModal()" style="font-size: 0.8rem; color: var(--accent); text-decoration: none; font-weight: 600;">
+                                        Lupa Kata Sandi?
+                                    </a>
+                                </div>
+                                <input type="password" name="password" class="form-control" style="margin-top: 0.35rem;" placeholder="••••••••" value="password123" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary btn-block" style="margin-top: 1rem;">
+                                <i class="fa-solid fa-arrow-right-to-bracket"></i> Masuk sebagai Pelanggan
+                            </button>
+                        </form>
+
+                        <div style="margin-top: 1.25rem; padding: 0.75rem; background: #eff6ff; border-radius: var(--radius-sm); font-size: 0.8rem; color: #1e40af;">
+                            <i class="fa-solid fa-circle-info"></i> <strong>Akun Uji Database:</strong><br>
+                            Email: <code>arya@mail.com</code> &bull; Sandi: <code>password123</code><br>
+                            Email: <code>siti@mail.com</code> &bull; Sandi: <code>password123</code>
+                        </div>
+                    </div>
+
+                    <!-- REGISTER FORM -->
+                    <div>
+                        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1.25rem;">
+                            <span class="badge" style="background: #10b981; color: white;">REGISTRASI</span>
+                            <h3 style="font-size: 1.2rem; font-weight: 700;">Daftar Akun Baru</h3>
+                        </div>
+                        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+                            Belum punya akun? Buat profil pelanggan baru ke dalam tabel CUSTOMER.
+                        </p>
+
+                        <form action="{{ url_for('register_customer') }}" method="POST">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="form-group">
+                                <label class="form-label">Nama Lengkap</label>
+                                <input type="text" name="customer_name" class="form-control" placeholder="Contoh: Dewa Gede Putra" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Alamat Email (Unik)</label>
+                                <input type="email" name="email" class="form-control" placeholder="dewa@mail.com" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Nomor Telepon</label>
+                                <input type="text" name="phone" class="form-control" placeholder="081234567890" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Alamat Pengiriman</label>
+                                <textarea name="address" class="form-control" rows="2" placeholder="Jl. Sudirman No. 10, Denpasar" required></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Kata Sandi</label>
+                                <input type="password" name="password" class="form-control" placeholder="Minimal 6 karakter" minlength="6" required>
+                            </div>
+                            <button type="submit" class="btn btn-secondary btn-block">
+                                <i class="fa-solid fa-user-plus"></i> Buat Akun Baru
+                            </button>
+                        </form>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- TAB 2: OWNER / STAFF PORTAL -->
+            <div id="owner-tab" class="tab-content" style="display: none;">
+                <div style="max-width: 480px; margin: 0 auto; text-align: center;">
+                    <div style="width: 64px; height: 64px; background: #fef2f2; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem auto; font-size: 1.75rem; color: #dc2626;">
+                        <i class="fa-solid fa-user-shield"></i>
+                    </div>
+                    <h3 style="font-size: 1.35rem; font-weight: 700; color: var(--primary);">Masuk Portal Owner & Staf</h3>
+                    <p style="font-size: 0.875rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+                        Akses khusus untuk koordinasi saldo stok multi-gerai, pemrosesan pesanan Ship-from-Store, dan analitis penjualan.
+                    </p>
+
+                    <form action="{{ url_for('login_admin') }}" method="POST" style="text-align: left;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="form-group">
+                            <label class="form-label">Email Staf / Owner</label>
+                            <input type="email" name="email" class="form-control" placeholder="owner@sportsstation.id" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Kata Sandi Staf</label>
+                            <input type="password" name="password" class="form-control" placeholder="Masukkan kata sandi Owner (.env)" required>
+                        </div>
+                        <button type="submit" class="btn btn-dark btn-block" style="margin-top: 1.25rem;">
+                            <i class="fa-solid fa-shield-check"></i> Masuk sebagai Owner / Pengelola
+                        </button>
+                    </form>
+
+                    <div style="margin-top: 1.5rem; padding: 0.75rem; background: #fffbeb; border-radius: var(--radius-sm); font-size: 0.8rem; color: #b45309; text-align: left;">
+                        <i class="fa-solid fa-key"></i> <strong>Autentikasi Akun Toko Bersama (.env):</strong><br>
+                        Kredensial Owner dikelola terpusat melalui file <code>.env</code> (tidak disimpan di kode maupun database).
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- MODAL LUPA KATA SANDI (AUTO-VERIFY & INBOX OWNER) -->
+<div id="forgotPasswordModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 2000; align-items: center; justify-content: center;">
+    <div style="background: white; border-radius: var(--radius-lg); width: 100%; max-width: 460px; padding: 2rem; box-shadow: var(--shadow-lg);">
+        <h3 style="font-size: 1.25rem; font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;">
+            <i class="fa-solid fa-unlock-keyhole" style="color: var(--accent);"></i> Reset Kata Sandi Pelanggan
+        </h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1.25rem;">
+            Masukkan <strong>Nama Lengkap, Email, dan No. Telepon</strong> yang terdaftar. Permintaan Anda akan masuk ke Inbox Owner untuk diverifikasi sebelum Owner menerbitkan kata sandi sementara acak.
+        </p>
+        <form action="{{ url_for('forgot_password') }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label class="form-label">Nama Lengkap</label>
+                <input type="text" name="customer_name" class="form-control" placeholder="Contoh: Made Arya" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Alamat Email</label>
+                <input type="email" name="email" class="form-control" placeholder="arya@mail.com" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nomor Telepon</label>
+                <input type="text" name="phone" class="form-control" placeholder="081234567890" required>
+            </div>
+            <div style="display: flex; justify-content: flex-end; gap: 0.75rem; margin-top: 1.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="closeForgotModal()">Batal</button>
+                <button type="submit" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-paper-plane"></i> Verifikasi & Reset Sandi
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabId) {
+        document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+
+        document.getElementById(tabId).style.display = 'block';
+        if (tabId === 'customer-tab') {
+            document.getElementById('tab-cust-btn').classList.add('active');
+        } else {
+            document.getElementById('tab-owner-btn').classList.add('active');
+        }
+    }
+
+    function openForgotModal() {
+        document.getElementById('forgotPasswordModal').style.display = 'flex';
+    }
+
+    function closeForgotModal() {
+        document.getElementById('forgotPasswordModal').style.display = 'none';
+    }
+</script>
+{% endblock %}

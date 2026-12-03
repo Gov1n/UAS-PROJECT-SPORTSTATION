@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Katalog Produk Sepatu & Olahraga | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 2rem;">
+    <!-- HERO PROMO BANNER -->
+    <div style="background: linear-gradient(135deg, var(--primary) 0%, #1e3a5f 100%); color: white; border-radius: var(--radius-lg); padding: 2.25rem; margin-bottom: 2rem; position: relative; overflow: hidden; box-shadow: var(--shadow-md);">
+        <div style="position: relative; z-index: 2; max-width: 650px;">
+            <span class="badge" style="background: var(--accent); color: white; margin-bottom: 0.75rem;">SPORTS STATION OMNICHANNEL</span>
+            <h1 style="font-size: 2.2rem; font-weight: 800; line-height: 1.2; margin-bottom: 0.75rem;">
+                Koleksi Sepatu Original & Pemenuhan Ship-from-Store
+            </h1>
+            <p style="font-size: 1rem; color: #cbd5e1; margin-bottom: 1.5rem;">
+                Belanja online dengan jaminan harga beku dan cek ketersediaan stok fisik di 5 gerai (Grand Indonesia, Tunjungan Plaza, Beachwalk Bali, PVJ Bandung, & Bali Galeria) secara langsung.
+            </p>
+        </div>
+        <i class="fa-solid fa-shoe-prints" style="position: absolute; right: -20px; bottom: -30px; font-size: 14rem; color: rgba(255,255,255,0.04); transform: rotate(-15deg);"></i>
+    </div>
+
+    <!-- FILTER & SEARCH BAR -->
+    <div class="card" style="padding: 1.25rem;">
+        <form method="GET" action="{{ url_for('customer_catalog') }}" style="display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;">
+            <div style="flex: 2; min-width: 220px;">
+                <label class="form-label"><i class="fa-solid fa-magnifying-glass"></i> Cari Sepatu / Model</label>
+                <input type="text" name="q" class="form-control" placeholder="Contoh: Ultraboost, Air Zoom, Samba..." value="{{ search_query }}">
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label class="form-label">Brand</label>
+                <select name="brand" class="form-select">
+                    <option value="">Semua Brand</option>
+                    {% for b in brands %}
+                        <option value="{{ b.BrandID }}" {% if selected_brand == b.BrandID %}selected{% endif %}>{{ b.BrandName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="flex: 1; min-width: 150px;">
+                <label class="form-label">Kategori</label>
+                <select name="category" class="form-select">
+                    <option value="">Semua Kategori</option>
+                    {% for c in categories %}
+                        <option value="{{ c.CategoryID }}" {% if selected_category == c.CategoryID %}selected{% endif %}>{{ c.CategoryName }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div style="display: flex; gap: 0.5rem;">
+                <button type="submit" class="btn btn-primary"><i class="fa-solid fa-filter"></i> Filter</button>
+                <a href="{{ url_for('customer_catalog') }}" class="btn btn-outline" title="Reset"><i class="fa-solid fa-rotate-left"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <!-- PRODUCT CATALOG GRID -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1.5rem;">
+        <h2 style="font-size: 1.25rem; font-weight: 700; color: var(--primary);">
+            Daftar Produk ({{ products|length }} ditemukan)
+        </h2>
+    </div>
+
+    {% if products %}
+        <div class="product-grid">
+            {% for p in products %}
+                <div class="product-card">
+                    {% set img_url = product_image(p.ProductName, p.ProductID) %}
+                    <div class="product-img-wrapper">
+                        <span class="product-badge-brand">{{ p.BrandName }}</span>
+                        <span class="product-badge-cat">{{ p.CategoryName }}</span>
+                        {% if img_url %}
+                            <img src="{{ img_url }}" alt="{{ p.ProductName }}" class="product-img" loading="lazy">
+                        {% else %}
+                            <i class="fa-solid fa-shoe-prints product-placeholder-icon"></i>
+                        {% endif %}
+                    </div>
+                    <div class="product-info">
+                        <h3 class="product-name">{{ p.ProductName }}</h3>
+                        <div class="product-price"
+                             data-live-price="{{ p.ProductID }}"
+                             data-live-mode="card"
+                             data-live-state="{{ '%.0f'|format(p.BasePrice) }}|{{ '%.0f'|format(p.EffectivePrice) }}|{{ 1 if p.DiscountActive else 0 }}|{{ '%.0f'|format(p.DiscountPercent or 0) }}|{{ p.DiscountEnd.strftime('%d-%m-%Y %H:%M') if p.DiscountEnd else '' }}">
+                            {% if p.DiscountActive %}
+                                <span style="text-decoration: line-through; color: var(--text-muted); font-size: 0.85rem; font-weight: 500;">Rp {{ "{:,.0f}".format(p.BasePrice).replace(',', '.') }}</span>
+                                <span class="badge" style="background: #fee2e2; color: #dc2626;">-{{ "%.0f"|format(p.DiscountPercent) }}%</span><br>
+                            {% endif %}
+                            Rp {{ "{:,.0f}".format(p.EffectivePrice).replace(',', '.') }}
+                        </div>
+                        
+                        <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.35rem;">Ukuran Tersedia (EU):</div>
+                        <div class="product-sizes">
+                            {% for sz in p.sizes %}
+                                <span class="size-chip">{{ sz }}</span>
+                            {% else %}
+                                <span style="font-size: 0.75rem; color: #94a3b8;">Belum ada varian</span>
+                            {% endfor %}
+                        </div>
+
+                        <a href="{{ url_for('customer_product_detail', product_id=p.ProductID) }}" class="btn btn-outline btn-block btn-sm" style="margin-top: auto;">
+                            <i class="fa-solid fa-location-dot" style="color: var(--accent);"></i> Cek Stok & Beli
+                        </a>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="card" style="padding: 3rem; text-align: center; margin-top: 1.5rem;">
+            <i class="fa-solid fa-box-open" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 1rem;"></i>
+            <h3 style="font-weight: 700;">Tidak Ada Produk yang Cocok</h3>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">Coba gunakan kata kunci pencarian atau filter yang berbeda.</p>
+            <a href="{{ url_for('customer_catalog') }}" class="btn btn-primary btn-sm" style="margin-top: 1rem;">Reset Filter</a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/live-price.js') }}"></script>
+{% endblock %}

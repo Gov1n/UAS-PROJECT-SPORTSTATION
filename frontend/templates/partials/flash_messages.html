@@ -1,0 +1,24 @@
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="alert-container" role="region" aria-label="Notifikasi sistem">
+            {% for category, message in messages %}
+                {% set alert_type = 'danger' if category in ['danger', 'error'] else category %}
+                <div class="alert alert-{{ alert_type }}" role="alert">
+                    <div class="alert-content">
+                        {% if alert_type == 'success' %}
+                            <i class="fa-solid fa-circle-check"></i>
+                        {% elif alert_type == 'danger' %}
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                        {% elif alert_type == 'warning' %}
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        {% else %}
+                            <i class="fa-solid fa-circle-info"></i>
+                        {% endif %}
+                        <span>{{ message }}</span>
+                    </div>
+                    <button type="button" class="alert-close" aria-label="Tutup notifikasi">&times;</button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}

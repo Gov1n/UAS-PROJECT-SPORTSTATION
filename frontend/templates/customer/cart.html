@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Keranjang Belanja (Shop Cart) | SPORTS STATION{% endblock %}
+
+{% block content %}
+<div style="max-width: 1180px; margin: 1.5rem auto;">
+
+    <!-- STEP PROGRESS BAR -->
+    <div style="display: flex; align-items: center; justify-content: center; gap: 2rem; margin-bottom: 2rem;">
+        <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 700; color: var(--accent);">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--accent); color: white; display: flex; align-items: center; justify-content: center; font-size: 0.9rem;">1</div>
+            <span>Keranjang Belanja</span>
+        </div>
+        <div style="width: 50px; height: 2px; background: var(--border-color);"></div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--text-muted);">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.9rem;">2</div>
+            <span>Pemenuhan Gerai & Checkout</span>
+        </div>
+        <div style="width: 50px; height: 2px; background: var(--border-color);"></div>
+        <div style="display: flex; align-items: center; gap: 0.5rem; font-weight: 600; color: var(--text-muted);">
+            <div style="width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; color: #64748b; display: flex; align-items: center; justify-content: center; font-size: 0.9rem;">3</div>
+            <span>Pesanan Selesai</span>
+        </div>
+    </div>
+
+    {% if cart_items %}
+        <div class="cart-layout">
+            
+            <!-- LEFT: CART ITEMS LIST -->
+            <div>
+                <div class="card">
+                    <div class="card-header">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <h2 style="font-size: 1.2rem; font-weight: 800; color: var(--primary);">
+                                <i class="fa-solid fa-cart-shopping" style="color: var(--accent);"></i> Item di Keranjang ({{ cart_items|length }} varian)
+                            </h2>
+                        </div>
+                        <form method="POST" action="{{ url_for('customer_clear_cart') }}" style="display: inline;" onsubmit="return confirm('Apakah Anda yakin ingin membatalkan dan mengosongkan seluruh isi keranjang?');">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-outline btn-sm">
+                                <i class="fa-solid fa-trash-can"></i> Kosongkan Keranjang
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="card-body" style="padding: 0;">
+                        {% for item in cart_items %}
+                            {% set img_url = product_image(item.ProductName, item.ProductID) %}
+                            <div class="cart-item-card">
+                                <div class="cart-item-img">
+                                    {% if img_url %}
+                                        <img src="{{ img_url }}" alt="{{ item.ProductName }}">
+                                    {% else %}
+                                        <i class="fa-solid fa-shoe-prints"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="cart-item-details">
+                                    <span style="font-size: 0.75rem; font-weight: 700; color: var(--accent); text-transform: uppercase;">
+                                        {{ item.BrandName }} &bull; {{ item.CategoryName }}
+                                    </span>
+                                    <div class="cart-item-name">{{ item.ProductName }}</div>
+                                    <div class="cart-item-sku">
+                                        Ukuran EU: <span class="size-chip" style="font-size: 0.75rem;">{{ item.Size }}</span> &bull; SKU: <code>{{ item.SKU }}</code>
+                                    </div>
+                                    <div class="price-freeze-tag">
+                                        <i class="fa-solid fa-tag"></i> {% if item.DiscountActive %}Harga Diskon {{ "%.0f"|format(item.DiscountPercent) }}% (normal <s>Rp {{ "{:,.0f}".format(item.BasePrice).replace(',', '.') }}</s>), dibekukan begitu Anda menekan Konfirmasi{% else %}Harga Saat Ini (dibekukan begitu Anda menekan Konfirmasi){% endif %}: Rp {{ "{:,.0f}".format(item.ChargedPrice).replace(',', '.') }}
+                                    </div>
+                                </div>
+
+                                <div style="text-align: right; min-width: 130px;">
+                                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.2rem;">Kuantitas:</div>
+                                    <div style="font-size: 1.05rem; font-weight: 700;">{{ item.Quantity }} unit</div>
+                                </div>
+
+                                <div style="text-align: right; min-width: 140px;">
+                                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.2rem;">Subtotal:</div>
+                                    <div class="cart-item-price" style="font-size: 1.15rem;">
+                                        Rp {{ "{:,.0f}".format(item.Subtotal).replace(',', '.') }}
+                                    </div>
+                                    <form method="POST" action="{{ url_for('customer_remove_from_cart', variant_id=item.VariantID) }}" style="display: inline;" onsubmit="return confirm('Hapus item ini dari keranjang?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                        <button type="submit" class="btn-sm" style="background: transparent; border: none; color: var(--danger); font-size: 0.8rem; cursor: pointer; margin-top: 0.35rem; padding: 0;">
+                                            <i class="fa-solid fa-xmark"></i> Hapus
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- CANCEL OPTION BANNER -->
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding: 1rem 1.25rem; background: white; border: 1px solid var(--border-color); border-radius: var(--radius-md);">
+                    <div style="font-size: 0.9rem; color: var(--text-muted);">
+                        <i class="fa-solid fa-arrow-left"></i> Masih ingin memilih produk sepatu lain?
+                    </div>
+                    <a href="{{ url_for('customer_catalog') }}" class="btn btn-outline btn-sm">
+                        Lanjut Belanja di Katalog
+                    </a>
+                </div>
+            </div>
+
+            <!-- RIGHT: ORDER SUMMARY & SHIP-FROM-STORE SELECTION -->
+            <div>
+                <form action="{{ url_for('customer_checkout') }}" method="POST">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {# Konfirmasi harga: harga yang tampil di keranjang dikirim ulang dan dicocokkan saat checkout (R9) #}
+                    {% for item in cart_items %}
+                    <input type="hidden" name="price_{{ item.VariantID }}" value="{{ item.ChargedPrice }}">
+                    {% endfor %}
+                    <div class="order-summary-box">
+                        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--primary); margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                            <i class="fa-solid fa-file-invoice" style="color: var(--accent);"></i> Ringkasan Pesanan
+                        </h3>
+
+                        <!-- SHIP-FROM-STORE GERAI PENYUPLAI -->
+                        <div class="form-group" style="margin-bottom: 1.25rem;">
+                            <label class="form-label">
+                                <i class="fa-solid fa-store" style="color: var(--accent);"></i> Pilih Gerai Pemenuhan (Ship-from-Store):
+                            </label>
+                            <select name="store_id" class="form-select" required>
+                                {% set ns = namespace(picked=false) %}
+                                {% for s in stores %}
+                                    <option value="{{ s.StoreID }}" {% if not s.can_fulfill %}disabled{% elif not ns.picked %}selected{% set ns.picked = true %}{% endif %}>
+                                        {{ s.StoreName }} ({{ s.City }}){% if s.can_fulfill %} - stok cukup{% else %} - stok tidak mencukupi ({{ s.shortage }}){% endif %}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                            {% if not any_store_ok %}
+                                <small style="color: var(--danger); font-size: 0.78rem; display: block; margin-top: 0.35rem;">
+                                    Tidak ada satu gerai pun yang memiliki stok cukup untuk seluruh isi keranjang. Kurangi kuantitas atau pisahkan pesanan.
+                                </small>
+                            {% endif %}
+                            <small style="color: var(--text-muted); font-size: 0.75rem; display: block; margin-top: 0.35rem;">
+                                Sesuai aturan bisnis, stok fisik akan dipotong dari lokasi cabang gerai yang Anda pilih.
+                            </small>
+                        </div>
+
+                        <!-- CHANNEL ORDER -->
+                        <div class="form-group" style="margin-bottom: 1.25rem;">
+                            <label class="form-label">Kanal Transaksi (Channel):</label>
+                            <select name="channel" class="form-select" required>
+                                <option value="Online-Web">Online-Web (Situs Resmi)</option>
+                                <option value="Online-App">Online-App (Aplikasi Mobile)</option>
+                            </select>
+                        </div>
+
+                        <!-- SUMMARY BREAKDOWN -->
+                        <div style="border-top: 1px solid var(--border-color); padding-top: 1rem; margin-top: 1rem;">
+                            <div class="summary-row">
+                                <span style="color: var(--text-muted);">Total Kuantitas:</span>
+                                <strong>{{ total_qty }} unit</strong>
+                            </div>
+                            <div class="summary-row">
+                                <span style="color: var(--text-muted);">Subtotal Produk:</span>
+                                <strong>Rp {{ "{:,.0f}".format(total_amount).replace(',', '.') }}</strong>
+                            </div>
+                            <div class="summary-row">
+                                <span style="color: var(--text-muted);">Ongkos Kirim:</span>
+                                <span style="color: var(--success); font-weight: 700;">GRATIS (Promo)</span>
+                            </div>
+                            <div class="summary-row summary-total">
+                                <span>Total Tagihan:</span>
+                                <span style="color: var(--accent);">Rp {{ "{:,.0f}".format(total_amount).replace(',', '.') }}</span>
+                            </div>
+                        </div>
+
+                        <!-- CHECKOUT CTA -->
+                        <div style="margin-top: 1.5rem;">
+                            <button type="submit" class="btn btn-primary btn-block" style="padding: 0.85rem; font-size: 1.05rem;">
+                                <i class="fa-solid fa-lock"></i> Konfirmasi & Buat Pesanan
+                            </button>
+                        </div>
+
+                        <div style="margin-top: 0.75rem;">
+                            <button type="submit" form="clear-cart-bottom-form" class="btn btn-outline btn-block btn-sm" onclick="return confirm('Apakah Anda ingin membatalkan transaksi checkout ini?');">
+                                <i class="fa-solid fa-ban"></i> Batalkan Checkout
+                            </button>
+                        </div>
+
+                        <div style="margin-top: 1.25rem; font-size: 0.75rem; color: var(--text-muted); text-align: center; line-height: 1.4;">
+                            <i class="fa-solid fa-shield-halved"></i> Transaksi dilindungi enkripsi data dan trigger otomatis penghitungan nilai nota di basis data MySQL.
+                        </div>
+
+                    </div>
+                </form>
+                <form id="clear-cart-bottom-form" method="POST" action="{{ url_for('customer_clear_cart') }}" style="display: none;">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                </form>
+            </div>
+
+        </div>
+    {% else %}
+        <!-- EMPTY CART STATE -->
+        <div class="card" style="padding: 4rem 2rem; text-align: center; max-width: 650px; margin: 2rem auto;">
+            <div style="width: 80px; height: 80px; background: #fff7ed; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem auto; font-size: 2.2rem; color: var(--accent);">
+                <i class="fa-solid fa-cart-shopping"></i>
+            </div>
+            <h2 style="font-weight: 800; color: var(--primary); margin-bottom: 0.5rem;">Keranjang Belanja Anda Kosong</h2>
+            <p style="color: var(--text-muted); font-size: 0.95rem; margin-bottom: 2rem;">
+                Anda belum menambahkan varian sepatu ke keranjang atau baru saja membatalkan pesanan.
+            </p>
+            <div>
+                <a href="{{ url_for('customer_catalog') }}" class="btn btn-primary" style="padding: 0.75rem 1.75rem;">
+                    <i class="fa-solid fa-shoe-prints"></i> Jelajahi Koleksi Sepatu Sekarang
+                </a>
+            </div>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}

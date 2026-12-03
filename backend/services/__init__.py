@@ -1,0 +1,1 @@
+"""Lapisan layanan bersama (keamanan, harga efektif, utilitas berkas & format)."""
